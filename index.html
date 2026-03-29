@@ -1,0 +1,163 @@
+import random
+
+# 无畏契约 简易文字版游戏
+class ValorantGame:
+    def __init__(self):
+        # 游戏初始化
+        self.agents = {
+            "1": {"name": "捷风", "skill": "瞬步", "skill_damage": 0, "skill_evade": True},
+            "2": {"name": "炼狱", "skill": "燃烧榴弹", "skill_damage": 30, "skill_evade": False},
+            "3": {"name": "贤者", "skill": "治愈", "skill_damage": 0, "heal": 25, "skill_evade": False},
+            "4": {"name": "幻影", "skill": "烟雾弹", "skill_damage": 0, "skill_evade": True}
+        }
+        
+        self.weapons = {
+            "1": {"name": "标配手枪", "damage": 25, "cost": 0},
+            "2": {"name": "鬼魅", "damage": 35, "cost": 300},
+            "3": {"name": "狂徒", "damage": 65, "cost": 800},
+            "4": {"name": "冥驹", "damage": 150, "cost": 1500}
+        }
+        
+        self.player_hp = 100
+        self.enemy_hp = 100
+        self.money = 800  # 初始经济
+        self.round = 1
+
+    def select_agent(self):
+        """选择英雄"""
+        print("\n===== 选择你的特工 =====")
+        for key, agent in self.agents.items():
+            print(f"{key}. {agent['name']} (技能: {agent['skill']})")
+        
+        while True:
+            choice = input("请输入数字选择特工：")
+            if choice in self.agents:
+                self.player_agent = self.agents[choice]
+                print(f"\n你选择了：【{self.player_agent['name']}】")
+                break
+            else:
+                print("输入错误，请重新选择！")
+
+    def buy_weapon(self):
+        """购买武器"""
+        print(f"\n===== 武器商店 | 当前金钱：{self.money} =====")
+        for key, weapon in self.weapons.items():
+            print(f"{key}. {weapon['name']} | 伤害：{weapon['damage']} | 价格：{weapon['cost']}")
+        
+        while True:
+            choice = input("请输入数字购买武器：")
+            if choice in self.weapons:
+                weapon = self.weapons[choice]
+                if self.money >= weapon["cost"]:
+                    self.player_weapon = weapon
+                    self.money -= weapon["cost"]
+                    print(f"\n购买成功！你装备了：【{weapon['name']}】 | 剩余金钱：{self.money}")
+                    break
+                else:
+                    print("金钱不足！请选择便宜的武器！")
+            else:
+                print("输入错误，请重新选择！")
+
+    def enemy_turn(self):
+        """敌方回合"""
+        enemy_weapon = random.choice(list(self.weapons.values()))
+        damage = enemy_weapon["damage"]
+        
+        # 捷风/幻影 概率闪避
+        if self.player_agent["skill_evade"] and random.random() < 0.3:
+            print(f"\n敌方使用【{enemy_weapon['name']}】攻击！")
+            print(f"【{self.player_agent['name']}】使用技能闪避了攻击！")
+            return
+        
+        self.player_hp -= damage
+        if self.player_hp < 0:
+            self.player_hp = 0
+        
+        print(f"\n敌方使用【{enemy_weapon['name']}】攻击！")
+        print(f"你受到 {damage} 点伤害！剩余生命值：{self.player_hp}")
+
+    def player_turn(self):
+        """玩家回合"""
+        print("\n===== 你的回合 =====")
+        print(f"1. 普通攻击 | 2. 使用技能（{self.player_agent['skill']}）")
+        
+        while True:
+            choice = input("请选择行动：")
+            if choice == "1":
+                # 普通攻击
+                damage = self.player_weapon["damage"]
+                self.enemy_hp -= damage
+                if self.enemy_hp < 0:
+                    self.enemy_hp = 0
+                print(f"\n你使用【{self.player_weapon['name']}】攻击！")
+                print(f"敌方受到 {damage} 点伤害！敌方剩余生命值：{self.enemy_hp}")
+                break
+            
+            elif choice == "2":
+                # 使用技能
+                print(f"\n你使用了【{self.player_agent['skill']}】！")
+                if self.player_agent["skill_damage"] > 0:
+                    # 炼狱技能
+                    skill_dmg = self.player_agent["skill_damage"]
+                    self.enemy_hp -= skill_dmg
+                    print(f"敌方受到 {skill_dmg} 点技能伤害！敌方剩余生命值：{self.enemy_hp}")
+                elif "heal" in self.player_agent:
+                    # 贤者治疗
+                    heal = self.player_agent["heal"]
+                    self.player_hp += heal
+                    if self.player_hp > 100:
+                        self.player_hp = 100
+                    print(f"恢复 {heal} 点生命值！你的生命值：{self.player_hp}")
+                break
+            else:
+                print("输入错误！请选择 1 或 2")
+
+    def check_winner(self):
+        """检查胜负"""
+        if self.player_hp <= 0:
+            print("\n===== 你被击败了！敌方获胜 =====")
+            return True
+        if self.enemy_hp <= 0:
+            print("\n===== 恭喜！你击败了敌方，获胜！ =====")
+            self.money += 1000  # 获胜奖励
+            print(f"获得奖励 1000 金钱！当前金钱：{self.money}")
+            return True
+        return False
+
+    def start_game(self):
+        """开始游戏"""
+        print("=" * 40)
+        print("      欢迎来到 无畏契约 文字版")
+        print("=" * 40)
+        
+        self.select_agent()
+        
+        while True:
+            print(f"\n===== 第 {self.round} 回合 =====")
+            self.buy_weapon()
+            
+            # 战斗循环
+            while True:
+                self.player_turn()
+                if self.check_winner():
+                    break
+                
+                self.enemy_turn()
+                if self.check_winner():
+                    break
+            
+            # 重置血量，下一回合
+            self.player_hp = 100
+            self.enemy_hp = 100
+            self.round += 1
+            
+            # 是否继续游戏
+            again = input("\n是否继续下一局？(y/n)：")
+            if again.lower() != "y":
+                print("\n感谢游玩无畏契约文字版！")
+                break
+
+# 启动游戏
+if __name__ == "__main__":
+    game = ValorantGame()
+    game.start_game()
